@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الملفات الشخصية المؤمّنة ولوحة الإدارة</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>منصة الهويات المؤمّنة</span>
+        </div>
+        <div class="top-actions">
+            <button type="button" class="btn-outline" onclick="switchView('profile')">
+                <i class="fa-solid fa-user"></i> صفحة المستخدم
+            </button>
+            <button type="button" class="btn-gold" onclick="openAdminLogin()">
+                <i class="fa-solid fa-crown"></i> تحكم الأدمن
+            </button>
+        </div>
+    </header>
+
+    <!-- بانر تنبيه الطوارئ / القفل العام -->
+    <div class="global-lock-banner hidden" id="globalLockBanner">
+        <i class="fa-solid fa-lock"></i>
+        <span>تم تفعيل قفل الطوارئ العام من قِبل الإدارة! الدخول والتعديل متوقفان مؤقتاً لحماية الحسابات.</span>
+    </div>
+
+    <!-- عرض صفحة المستخدم المخصصة -->
+    <main class="container" id="profileView">
+        <div class="user-switcher">
+            <label>اختر حساب المستخدم:</label>
+            <select id="userSelect" onchange="selectUserProfile(this.value)"></select>
+            <button type="button" class="btn-outline" onclick="openEditAuthModal()">
+                <i class="fa-solid fa-key"></i> تعديل بياناتي
+            </button>
+        </div>
+
+        <!-- تنبيه طلب تأكيد دخول من جهاز جديد -->
+        <div class="approval-box hidden" id="approvalBox">
+            <div class="approval-title">
+                <i class="fa-solid fa-bell"></i>
+                <span>تنبيه أمني: محاولة دخول من جهاز غير معروف!</span>
+            </div>
+            <p id="approvalDetails">جهاز جديد يحاول الوصول إلى الحساب. هل هذا أنت؟</p>
+            <div class="approval-actions">
+                <button type="button" class="btn-success" onclick="approvePendingDevice()">
+                    <i class="fa-solid fa-check"></i> نعم، أنا (تأكيد الدخول)
+                </button>
+                <button type="button" class="btn-danger" onclick="rejectPendingDevice()">
+                    <i class="fa-solid fa-ban"></i> لا، ليس أنا (رفض وحظر)
+                </button>
+            </div>
+        </div>
+
+        <section class="profile-card">
+            <div class="avatar-ring">
+                <img id="pAvatar" src="" alt="الصورة الشخصية">
+            </div>
+            <h1 id="pName">اسم المستخدم</h1>
+            <p class="p-bio" id="pBio">نبذة تعريفية للمستخدم.</p>
+            <div class="p-socials" id="pSocials"></div>
+            <div class="p-gallery" id="pGallery"></div>
+        </section>
+    </main>
+
+    <!-- لوحة تحكم الأدمن الرئيسية -->
+    <main class="container hidden" id="adminView">
+        <section class="admin-card">
+            <div class="admin-head">
+                <h2><i class="fa-solid fa-crown"></i> لوحة التحكم الرئيسية (الأدمن)</h2>
+                <div class="admin-head-btns">
+                    <button type="button" class="btn-success" onclick="openCreateUserModal()">
+                        <i class="fa-solid fa-user-plus"></i> إنشاء حساب جديد
+                    </button>
+                    <button type="button" class="btn-danger-solid" onclick="toggleGlobalLock()">
+                        <i class="fa-solid fa-lock" id="globalLockIcon"></i>
+                        <span id="globalLockBtnText">قفل الموقع بالكامل عند جميع المستخدمين</span>
+                    </button>
+                </div>
+            </div>
+
+            <p class="hint">
+                من هنا تقدر تنشئ حسابات جديدة للمستخدمين برمز عشوائي تلقائي، تصلّح أي مشكلة في بياناتهم، تقفل حساب معين، أو تفعّل القفل الشامل فوراً عند وجود اختراق.
+            </p>
+
+            <div class="admin-users-list" id="adminUsersList"></div>
+        </section>
+    </main>
+
+    <!-- نافذة إنشاء حساب مستخدم جديد من الأدمن -->
+    <div class="modal-backdrop" id="createUserModal">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-user-plus"></i> إنشاء حساب مستخدم جديد</h3>
+            <p>سيتم توليد رمز دخول عشوائي تلقائي للمستخدم ليبدأ به ثم يغيّره من صفحته.</p>
+            <div class="field">
+                <label>اسم المستخدم</label>
+                <input type="text" id="newUserName" placeholder="مثال: أحمد / سارة">
+            </div>
+            <div class="field">
+                <label>نبذة قصيرة (اختياري)</label>
+                <input type="text" id="newUserBio" placeholder="نبذة تعريفية للمستخدم">
+            </div>
+            <div class="modal-btns">
+                <button type="button" class="btn-success" onclick="createNewUser()">إنشاء الحساب وتوليد الرمز</button>
+                <button type="button" class="btn-outline" onclick="closeModal('createUserModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة رمز الدخول لتعديل صفحة المستخدم -->
+    <div class="modal-backdrop" id="editAuthModal">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-lock"></i> إدخال رمز الحماية للتعديل</h3>
+            <p id="editAuthDesc">لا يمكن فتح قائمة التعديل إلا بعد كتابة الرمز السري الصحيح وتأكيد الجهاز.</p>
+            <input type="password" id="editPinInput" placeholder="أدخل الرمز السري">
+            <div class="err-msg" id="editPinErr">الرمز غير صحيح أو الحساب مقفول!</div>
+            <div class="modal-btns">
+                <button type="button" class="btn-success" onclick="verifyEditPin()">دخول للتعديل</button>
+                <button type="button" class="btn-outline" onclick="closeModal('editAuthModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل بيانات المستخدم -->
+    <div class="modal-backdrop" id="editDrawerModal">
+        <div class="modal-box wide">
+            <div class="modal-top">
+                <h3><i class="fa-solid fa-pen-to-square"></i> تعديل ملفي الشخصي</h3>
+                <button type="button" class="btn-outline" onclick="closeModal('editDrawerModal')">إغلاق</button>
+            </div>
+
+            <div class="field">
+                <label>الاسم</label>
+                <input type="text" id="edName">
+            </div>
+
+            <div class="field">
+                <label>النبذة</label>
+                <textarea id="edBio"></textarea>
+            </div>
+
+            <!-- الصورة الشخصية من المعرض أو رابط -->
+            <div class="field">
+                <label>الصورة الشخصية (من المعرض أو رابط)</label>
+                <div class="inline-row">
+                    <input type="file" id="edAvatarFile" accept="image/*" onchange="handleAvatarFile(this)">
+                    <input type="text" id="edAvatar" placeholder="أو الصق رابط صورة...">
+                </div>
+            </div>
+
+            <!-- الواتساب مع طلب كود تحقق مخصص -->
+            <div class="field whatsapp-box">
+                <label><i class="fa-brands fa-whatsapp"></i> رقم أو رابط الواتساب</label>
+                <input type="text" id="edWa" placeholder="مثال: 01012345678 أو https://wa.me/2010..." oninput="onWhatsappInputChange()">
+                <div id="waVerifyArea" class="wa-verify-box hidden">
+                    <div class="wa-code-hint">
+                        كود التحقق المخصص للواتساب: <b id="waGeneratedCode">0000</b>
+                        <button type="button" class="btn-outline btn-sm" onclick="refreshWhatsappCode()">تغيير الكود</button>
+                    </div>
+                    <input type="text" id="edWaConfirmCode" placeholder="اكتب كود التحقق المخصص هنا لتأكيد الواتساب">
+                    <div class="err-msg" id="waCodeErr">كود التحقق الخاص بالواتساب غير صحيح!</div>
+                </div>
+            </div>
+
+            <!-- روابط مخصصة (تسمية الخانة + الرابط + زر إضافة) -->
+            <div class="field">
+                <label>إضافة روابط جديدة مخصصة</label>
+                <div class="custom-link-adder">
+                    <input type="text" id="newLinkLabel" placeholder="اسم الخانة (مثلاً: يوتيوب، تيك توك)">
+                    <input type="text" id="newLinkUrl" placeholder="الرابط (https://...)">
+                    <button type="button" class="btn-gold" onclick="addCustomLinkRow()">
+                        <i class="fa-solid fa-plus"></i> إضافة رابط
+                    </button>
+                </div>
+                <div class="links-editor-list" id="linksEditorList"></div>
+            </div>
+
+            <!-- معرض الصور: إضافة من المعرض أو رابط + حذف -->
+            <div class="field">
+                <label>إضافة صورة للمعرض (من المعرض أو رابط)</label>
+                <div class="inline-row">
+                    <input type="file" id="edGalleryFile" accept="image/*" onchange="handleGalleryFile(this)">
+                    <input type="text" id="edGalleryUrl" placeholder="أو الصق رابط صورة...">
+                    <button type="button" class="btn-outline" onclick="addGalleryUrlItem()">إضافة</button>
+                </div>
+                <div class="gallery-editor-list" id="galleryEditorList"></div>
+            </div>
+
+            <!-- تغيير الرمز السري -->
+            <div class="field">
+                <label>تغيير الرمز السري الخاص بك (اختياري)</label>
+                <input type="text" id="edNewPin" placeholder="اكتب رمزك الجديد لو حابب تغيّره">
+            </div>
+
+            <div class="modal-btns">
+                <button type="button" class="btn-success" onclick="saveUserChanges()">حفظ التعديلات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة دخول الأدمن -->
+    <div class="modal-backdrop" id="adminAuthModal">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-user-shield"></i> دخول الأدمن الرئيسي</h3>
+            <p>أدخل رمز الأدمن للتحكم في جميع المواقع وتفعيل قفل الطوارئ.</p>
+            <input type="password" id="adminPinInput" placeholder="رمز الأدمن">
+            <div class="err-msg" id="adminPinErr">رمز الأدمن غير صحيح!</div>
+            <div class="modal-btns">
+                <button type="button" class="btn-gold" onclick="verifyAdminPin()">دخول</button>
+                <button type="button" class="btn-outline" onclick="closeModal('adminAuthModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
